@@ -31,8 +31,9 @@ geometry.computeBoundingSphere();
 const material = new THREE.ShaderMaterial({
   transparent: true,
   depthTest: true,
-  depthWrite: false, // tweak if you need correct depth writes
+  depthWrite: true, // Enable depth writing for correct z-sorting
   vertexColors: true,
+  blending: THREE.NormalBlending, // Better blending for transparent points
   uniforms: {
     pointScale: { value: window.innerHeight / 2.0 }, // tweak for pixel sizing
     baseSize: { value: 1.0 }, // optional global scale
@@ -60,9 +61,20 @@ const material = new THREE.ShaderMaterial({
       // make circular disc: gl_PointCoord from 0..1 across the point
       vec2 coord = gl_PointCoord - vec2(0.5);
       float r = length(coord);
-      float edge = 0.48; // inner radius for clean circle
-      float alpha = smoothstep(edge, 0.5, 1.0 - r); // anti-aliased edge
-      if (r > 0.5) discard; // outside circle
+      
+      // Improved circular boundary with smoother falloff
+      float outerRadius = 0.5;
+      float innerRadius = 0.35;
+      
+      // Discard pixels outside the circle completely
+      if (r > outerRadius) discard;
+      
+      // Create smooth alpha transition from inner to outer radius
+      float alpha = smoothstep(outerRadius, innerRadius, r);
+      
+      // Apply additional alpha for better depth blending
+      alpha *= 0.8;
+      
       gl_FragColor = vec4(vColor, alpha);
     }
   `
