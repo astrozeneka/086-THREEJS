@@ -82,25 +82,42 @@
         controls.maxDistance = 2000;
         controls.minDistance = 50;
 
-        // Your existing script code (with scene, camera, renderer now defined)
-        const N = 1_000_000;
+        // Load CSV data
+        async function loadCSVData() {
+            const response = await fetch('umap_3d_combined_sample.csv');
+            const text = await response.text();
+            const lines = text.trim().split('\n');
+            const data = lines.slice(1).map(line => {
+                const [umap1, umap2, umap3, phenotype] = line.split(',');
+                return {
+                    x: parseFloat(umap1),
+                    y: parseFloat(umap2), 
+                    z: parseFloat(umap3),
+                    phenotype
+                };
+            });
+            return data;
+        }
+
+        // Initialize visualization with CSV data
+        const data = await loadCSVData();
+        const N = data.length;
         const positions = new Float32Array(N * 3);
         const colors = new Float32Array(N * 3);
         const sizes = new Float32Array(N);
 
-        // Fill positions/colors/sizes (example: random scatter)
+        const _scale = 15
+        // Fill positions/colors/sizes from CSV data
         for (let i = 0; i < N; i++) {
-            const x = (Math.random() - 0.5) * 200;
-            const y = (Math.random() - 0.5) * 200;
-            const z = (Math.random() - 0.5) * 200;
-            positions[3 * i] = x;
-            positions[3 * i + 1] = y;
-            positions[3 * i + 2] = z;
+            positions[3 * i] = data[i].x * _scale;
+            positions[3 * i + 1] = data[i].y * _scale;
+            positions[3 * i + 2] = data[i].z * _scale;
 
-            // Color
-            colors[3 * i] = Math.random();
-            colors[3 * i + 1] = Math.random();
-            colors[3 * i + 2] = Math.random();
+            // Color based on phenotype (simple hash-based coloring)
+            const hash = data[i].phenotype.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+            colors[3 * i] = (hash % 255) / 255;
+            colors[3 * i + 1] = ((hash * 7) % 255) / 255;
+            colors[3 * i + 2] = ((hash * 13) % 255) / 255;
 
             sizes[i] = 2.0;
         }
@@ -153,6 +170,7 @@
                     
                     // Apply additional alpha for better depth blending
                     alpha *= 0.8;
+                    alpha = 0.2;
                     
                     gl_FragColor = vec4(vColor, alpha);
                 }
