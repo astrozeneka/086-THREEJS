@@ -19,7 +19,7 @@ for (let i = 0; i < N; i++) {
   colors[3 * i + 1] = Math.random();
   colors[3 * i + 2] = Math.random();
 
-  sizes[i] = 10.0; // world-space or base size (we'll convert to screen)
+  sizes[i] = 2.0; // world-space or base size (we'll convert to screen)
 }
 
 const geometry = new THREE.BufferGeometry();
@@ -46,7 +46,7 @@ const material = new THREE.ShaderMaterial({
       vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
       // convert a world size to pixels: this is a typical approximation
       // gl_PointSize is in pixels
-      float scale = ${/* uniform will be used via uniform but inline works too */''} 1.0;
+      uniform float pixelRatio;
       // compute size attenuation: scale by perspective (you can tune)
       gl_PointSize = (size) * ( (300.0 / -mvPosition.z) ); // 300 is a focal-length-like factor; tweak or replace with uniform
       // account for devicePixelRatio:
